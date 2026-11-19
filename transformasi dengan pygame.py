@@ -17,8 +17,8 @@ def scaling(sx, sy):
   ], dtype = float)
 
 #skrip untuk Midpoint circle
-def midpoint_crl(surface, color, center, radius, filled = True):
-  xc, yc = int(center[0]), int(center[1])
+def midpoint_crl(surface, color, position, radius, filled = True):
+  xc, yc = int(position[0]), int(position[1])
   x = 0
   y = radius
   p = 1 - radius
@@ -72,13 +72,19 @@ BACKGROUND = (255, 255, 255)
 RED = (200, 40, 40)
 
 # posisi dan ukuran bola
-center = np.array([400, 250])
-position = center #posisi default
-radius = 50 #jari jari default
-scale = 1.0 # skala default
+position = np.array([400.0, 100.0])#posisi default
+radius = 30 #jari jari default
+velocity_y = 0.0 #kecepatan awal
+gravity = 0.5 #setting percepatan gravitasi
+bounce_factor = 0.85
+ground_y = 430 #posisi tanah
+speed_factor = 1.0
+
 
 # program running game
 running = True
+paused = False
+resting = False
 while running:
   for event in pygame.event.get():
     if event.type == pygame.QUIT: #User dapat exit dari game dan running stop
