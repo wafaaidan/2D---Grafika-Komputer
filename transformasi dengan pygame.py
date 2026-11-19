@@ -66,6 +66,7 @@ pygame.init()
 width = 800
 height = 500
 screen = pygame.display.set_mode((width, height))
+clock = pygame.time.Clock() # tambah clock time
 
 #coloring bg
 BACKGROUND = (255, 255, 255)
@@ -73,7 +74,7 @@ RED = (200, 40, 40)
 
 # posisi dan ukuran bola
 position = np.array([400.0, 100.0])#posisi default
-radius = 30 #jari jari default
+radius = 10 #jari jari default
 velocity_y = 0.0 #kecepatan awal
 gravity = 0.5 #setting percepatan gravitasi
 bounce_factor = 0.85
@@ -86,47 +87,96 @@ running = True
 paused = False
 resting = False
 while running:
+  clock.tick(60)
   for event in pygame.event.get():
     if event.type == pygame.QUIT: #User dapat exit dari game dan running stop
       running = False
     if event.type == pygame.KEYDOWN: # kontrol keyboaard w, a, s, d, + dan -
-      if event.key == pygame.K_a: 
-        T = translation(-10, 0)
-        position = (T @ np.append(position, 1))[:2] #sesuai panjang array
-      if event.key == pygame.K_d:
-        T = translation(10, 0)
-        position = (T @ np.append(position, 1))[:2]
-      if event.key == pygame.K_w:
-        T = translation(0, -10)
-        position = (T @ np.append(position, 1))[:2]
-      if event.key == pygame.K_s:
-        T = translation(0, 10)
-        position = (T @ np.append(position, 1))[:2]
-      # Scaling
-      if event.key in (pygame.K_PLUS, pygame.K_EQUALS): 
-        scale = min(scale * 1.2, 3.0) # bigger
-      if event.key in (pygame.K_MINUS, pygame.K_KP_MINUS):
-        scale = max(scale / 1.2, 0.2) # smaller
-      # Reset position
-      if event.key == pygame.K_SPACE:
-        position = np.array([400, 250])
-        scale = 1.0
+      if event.key == pygame.K_SPACE: 
+        paused = not paused #animasi play
+      if event.key == pygame.K_r:
+        position = np.array([400.0, 100.0])
+        velocity_y = 0.0
+        resting = False
+      if event.key == pygame.K_LSHIFT:
+        speed_factor = min(speed_factor + 0.2, 3.0)
+      if event.key == pygame.K_RSHIFT:
+        speed_factor = max(speed_factor - 0.2, 0.2)
+    
+    # Proses animasi
+    if not paused and not resting:
+      #hitung velocity kecepatan akibat gravitasi
+      velocity_y += gravity * speed_factor
+
+      #matriks translasi
+      T = translation(0, velocity_y * speed_factor)
+
+      #posisi koordinat homogen
+      P = np.array([
+        position[0],
+        position[1],
+        1
+      ])
+
+      # count posisi baru
+      new_position = T @ P
+      position = new_position[:2]
   screen.fill(BACKGROUND)
-  s = scaling(scale, scale)
+ 
+  # scaling berdasarkan posisi
+  #membatasi rasio posisi antara 0 - 1
+  ratio = np.clip(
+    position[1] / (ground_y - radius), 0, 1
+  )
+  scale_factor = 0.7 + (0.3 * radius)
+  S = scaling(scale_factor, scale_factor)
 
-  # transformasi radius menggambar matrix
-  radius_vector = np.array([radius, 0, 1])
-  scaled_vector = s @ radius_vector # @ untuk perkalian matrix
-  new_radius = max(1, int(scaled_vector[0]))
+  # count radius baru
+  R = S @ np.array([radius, 0, 1])
+  new_radius = max(1, int(R[0]))
+
+  # Collision (deteksi tabrakan)
+  if not paused and  not resting:
+    if position[1] + new_radius >= ground_y:
+      # posisi bola di lantai
+      position[1] = ground_y - new_radius
+      #bouncing'
+      velocity_y = -velocity_y * bounce_factor
+      #bola stop jika gaya pantul melemah
+      if abs(velocity_y) < 1:
+        velocity_y = 0
+        resting = True
 
 
+  # Representasi objek
+  # background
+  screen.fill(BACKGROUND)
+  # lantai
+  pygame.draw .line(screen, 'BLUE', (0, ground_y), (width  , ground_y), 3)
   # Midpoint circle untuk menggambar bola
   midpoint_crl(screen, RED, position, new_radius)
 
   # info panel
   font = pygame.font.SysFont(None, 26)
-  info = font.render(f"Scale: {scale: 2f} | Radius: {new_radius} | x : {position}", True, "black") # menampilkam label ukuran skala, jari-jari circle, dan position (x, y)
-  screen.blit(info, (10, 10))
+  info = [
+    "BOUNCING BALL w. MIDPOINT CIRCLE",
+    f"position y : {position[1]:.1f}",
+    f"velocity : {velocity_y:.2f}",
+    f"Radius : {new_radius}",
+    f"Speed : {speed_factor:.1f}",
+    "SPACE : pause/ resume",
+    "R : Reset",
+    "Lshift, Rshift : Speed"
+  ] 
+  for i, text in enumerate(info):
+    label = font.render(text, True, 'BLACK')
+    screen.blit(label, (20, 20 + i * 25))
+  if paused:
+    status = font.render("PAUSED", True, RED)
+    screen.blit(status, (650, 20))
+  if resting:
+    status = font.render("BALL STOPPED - Press R", True, RED)
+    screen.blit(status, (550, 50))
   pygame.display.flip()
 
 pygame.quit()
