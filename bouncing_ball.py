@@ -157,7 +157,7 @@ while running:
             if event.key == pygame.K_r:
                 position = np.array([0.0, 2.5, 3.0])
                 velocity = np.array([0.0, 0.0, 0.0])
-                rotation = 0
+                rotation = 0 # digunakan pada shading supaya tidak flat
                 resting = False
 
     # Fisika 3d
